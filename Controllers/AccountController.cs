@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BaiThi.Controllers;
 
-[AllowAnonymous]
 public sealed class AccountController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
@@ -18,9 +17,11 @@ public sealed class AccountController(
     ILogger<AccountController> logger) : Controller
 {
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult Login(string? returnUrl = null) => View(new LoginViewModel { ReturnUrl = returnUrl });
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, CancellationToken cancellationToken)
     {
@@ -49,6 +50,7 @@ public sealed class AccountController(
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> Register(CancellationToken cancellationToken)
     {
         ViewBag.Majors = await db.Majors.AsNoTracking().OrderBy(item => item.Name).ToListAsync(cancellationToken);
@@ -56,6 +58,7 @@ public sealed class AccountController(
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model, int majorId, CancellationToken cancellationToken)
     {
@@ -120,6 +123,7 @@ public sealed class AccountController(
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> ConfirmEmail(string? userId, string? token)
     {
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token)) return BadRequest();
@@ -131,9 +135,11 @@ public sealed class AccountController(
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
     {
@@ -158,6 +164,7 @@ public sealed class AccountController(
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ResetPassword(string? email, string? token)
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token)) return BadRequest();
@@ -165,6 +172,7 @@ public sealed class AccountController(
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
     {
@@ -178,8 +186,10 @@ public sealed class AccountController(
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ForgotPasswordConfirmation() => View();
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ResetPasswordConfirmation() => View();
 }
