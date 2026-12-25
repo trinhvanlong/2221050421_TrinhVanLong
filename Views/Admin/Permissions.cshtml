@@ -1,0 +1,25 @@
+@model BaiThi.Models.PermissionMatrixViewModel
+@{
+    ViewData["Title"] = "Ma trận phân quyền";
+    var roles = ViewBag.Roles as IReadOnlyList<BaiThi.Models.ApplicationRole> ?? Array.Empty<BaiThi.Models.ApplicationRole>();
+}
+<main class="container-fluid py-4 px-3 px-lg-4">
+    <div class="mb-4"><div class="small text-primary fw-semibold">QUẢN TRỊ HỆ THỐNG</div><h1 class="h3 mb-1">Ma trận quyền theo Controller / Action</h1><p class="small text-secondary mb-0">Danh sách action được quét từ các controller MVC; thay đổi có hiệu lực ngay sau khi lưu.</p></div>
+    <form method="get" class="mb-3 d-flex align-items-center gap-2"><label class="small fw-semibold" for="roleId">Vai trò</label><select class="form-select form-select-sm" id="roleId" name="roleId" style="max-width:280px" onchange="this.form.submit()">@foreach (var role in roles) { <option value="@role.Id" selected="@(role.Id == Model.RoleId)">@role.Name</option> }</select></form>
+    <form asp-action="SavePermissions" method="post" data-ajax-form class="card border-0 shadow-sm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="roleId" value="@Model.RoleId" />
+        <div class="card-header bg-white d-flex justify-content-between align-items-center"><strong>@Model.RoleName</strong><button class="btn btn-primary btn-sm" type="submit">Lưu ma trận quyền</button></div>
+        <div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>AREA</th><th>CONTROLLER</th><th>ACTION</th><th class="text-center">ĐƯỢC PHÉP</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Rows)
+            {
+                var actionKey = $"{item.Area}|{item.Controller}|{item.Action}";
+                <tr><td class="small">@(!string.IsNullOrEmpty(item.Area) ? item.Area : "—")</td><td class="small fw-semibold">@item.Controller</td><td class="small">@item.Action</td><td class="text-center"><input type="checkbox" class="form-check-input" name="allowedActions" value="@actionKey" checked="@item.IsAllowed" aria-label="Cho phép @item.Controller.@item.Action" /></td></tr>
+            }
+            </tbody>
+        </table></div>
+        <div class="card-footer bg-white text-end"><button class="btn btn-primary btn-sm" type="submit">Lưu ma trận quyền</button></div>
+    </form>
+</main>

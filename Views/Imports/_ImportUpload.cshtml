@@ -1,0 +1,14 @@
+@model BaiThi.Models.ImportUploadViewModel
+<div class="modal-header"><h2 class="modal-title fs-5" id="crudModalTitle">Import Excel · @Model.Title</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+<form asp-controller="Imports" asp-action="Preview" method="post" enctype="multipart/form-data" data-import-preview>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="entity" value="@Model.Entity" />
+    <div class="modal-body">
+        <p class="small text-secondary">Tải file .xlsx theo đúng header của file mẫu. Hệ thống sẽ kiểm tra từng dòng và hiển thị lỗi/trùng khóa trước khi ghi dữ liệu.</p>
+        <label class="form-label small fw-semibold" for="importFile">Tệp Excel (.xlsx)</label>
+        <input id="importFile" class="form-control" type="file" name="file" accept=".xlsx" required />
+        <div class="form-text">Giới hạn 10MB và tối đa 5.000 dòng.</div>
+        <div class="alert alert-info small mt-3 mb-0">Bước 1: xem trước và xác nhận lỗi. Bước 2: chọn Append hoặc Overwrite rồi xác nhận ghi vào cơ sở dữ liệu.</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Phân tích &amp; xem trước</button></div>
+</form>

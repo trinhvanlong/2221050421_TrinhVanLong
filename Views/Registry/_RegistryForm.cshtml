@@ -1,0 +1,54 @@
+@model BaiThi.Models.RegistryFormViewModel
+<div class="modal-header">
+    <h2 class="modal-title fs-5" id="crudModalTitle">@Model.Title</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+</div>
+<form asp-controller="Registry" asp-action="Save" method="post" enctype="multipart/form-data" data-ajax-form data-refresh-url="@Url.Action("Table", "Registry", new { entity = Model.Entity })">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="entity" value="@Model.Entity" />
+    @if (Model.Id is not null) { <input type="hidden" name="id" value="@Model.Id" /> }
+    <div class="modal-body">
+        @if (Model.Errors.Count > 0) { <div class="alert alert-danger"><ul class="mb-0">@foreach (var error in Model.Errors) { <li>@error</li> }</ul></div> }
+        <div class="row g-3">
+        @foreach (var field in Model.Fields)
+        {
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="field_@field.Name">@field.Label @if (field.Required) { <span class="text-danger">*</span> }</label>
+                @if (field.Type == "select")
+                {
+                    <select class="form-select form-select-sm" id="field_@field.Name" name="@field.Name" required="@field.Required" disabled="@Model.ReadOnly">
+                        @if (!field.Required) { <option value="">-- Chọn --</option> }
+                        @foreach (var option in field.Options ?? Array.Empty<BaiThi.Models.RegistryOption>()) { <option value="@option.Value" selected="@(option.Value == field.Value)">@option.Label</option> }
+                    </select>
+                }
+                else if (field.Type == "checkbox")
+                {
+                    <input type="hidden" name="@field.Name" value="false" />
+                    <div class="form-check"><input class="form-check-input" id="field_@field.Name" name="@field.Name" type="checkbox" value="true" checked="@(field.Value == "true")" disabled="@Model.ReadOnly" /><label class="form-check-label small" for="field_@field.Name">@field.Label</label></div>
+                }
+                else if (field.Type == "textarea")
+                {
+                    <textarea class="form-control form-control-sm" id="field_@field.Name" name="@field.Name" rows="3" readonly="@Model.ReadOnly">@field.Value</textarea>
+                }
+                else if (field.Type == "file")
+                {
+                    @if (Model.Id is not null && Model.Fields.FirstOrDefault(item => item.Name == "EvidencePath")?.Value is string path && !string.IsNullOrWhiteSpace(path))
+                    {
+                        <div class="small mb-1"><a href="@Url.Action("Evidence", "Registry", new { id = Model.Id })" target="_blank" rel="noopener">Xem tệp hiện tại</a></div>
+                    }
+                    <input class="form-control form-control-sm" id="field_@field.Name" type="file" name="@field.Name" accept=".jpg,.jpeg,.png,.pdf" disabled="@Model.ReadOnly" />
+                }
+                else
+                {
+                    <input class="form-control form-control-sm" id="field_@field.Name" name="@field.Name" type="@(field.Type == "readonly" ? "text" : field.Type)" value="@field.Value" required="@field.Required" readonly="@(Model.ReadOnly || field.Type == "readonly")" />
+                }
+                @if (!string.IsNullOrWhiteSpace(field.Hint)) { <div class="form-text">@field.Hint</div> }
+            </div>
+        }
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+        @if (!Model.ReadOnly) { <button type="submit" class="btn btn-primary">Lưu thay đổi</button> }
+    </div>
+</form>

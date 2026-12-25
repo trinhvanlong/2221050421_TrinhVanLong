@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace BaiThi.Security;
 
-public sealed class DynamicActionPermissionFilter(IActionPermissionService permissions) : IAsyncAuthorizationFilter
+public sealed class DynamicActionPermissionFilter(IAuthorizationService authorizationService) : IAsyncAuthorizationFilter
 {
     private static readonly HashSet<string> ExcludedControllers =
         new(["Account", "Accounts", "Auth", "Authentication"], StringComparer.OrdinalIgnoreCase);
@@ -32,11 +32,10 @@ public sealed class DynamicActionPermissionFilter(IActionPermissionService permi
             return;
         }
 
-        var roles = context.HttpContext.User.FindAll(ClaimTypes.Role)
-            .Select(claim => claim.Value)
-            .ToArray();
         var area = context.RouteData.Values["area"]?.ToString();
-        if (!await permissions.IsAllowedAsync(controller, action, area, roles, context.HttpContext.RequestAborted))
+        var requirement = new DynamicPermissionRequirement(controller, action, area);
+        var result = await authorizationService.AuthorizeAsync(context.HttpContext.User, null, requirement);
+        if (!result.Succeeded)
         {
             context.Result = new ForbidResult();
         }

@@ -17,7 +17,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlSer
 builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
     {
         options.User.RequireUniqueEmail = true;
-        options.SignIn.RequireConfirmedAccount = false;
+        options.SignIn.RequireConfirmedAccount = true;
         options.Password.RequiredLength = 12;
         options.Password.RequireDigit = true;
         options.Password.RequireLowercase = true;
@@ -35,17 +35,20 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IExcelImportService, ExcelImportService>();
 builder.Services.AddSingleton<ExcelImportPreviewStore>();
 builder.Services.AddSingleton<IExcelImportHandler, StudentExcelImportHandler>();
+foreach (var importKey in new[] { "faculties", "majors", "certificatetypes", "graduationrules", "certificates", "exams" })
+{
+    builder.Services.AddSingleton<IExcelImportHandler>(new BusinessEntityExcelImportHandler(importKey));
+}
 builder.Services.AddOptions<SmtpOptions>()
     .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
-builder.Services.AddSingleton<IAuthorizationHandler, DynamicPermissionHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, DynamicPermissionHandler>();
 builder.Services.AddAuthorization();
 
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.AddService<DynamicActionPermissionFilter>();
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 

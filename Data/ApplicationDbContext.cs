@@ -16,6 +16,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<StudentCertificate> StudentCertificates => Set<StudentCertificate>();
     public DbSet<InternalExam> InternalExams => Set<InternalExam>();
     public DbSet<ActionPermission> ActionPermissions => Set<ActionPermission>();
+    public DbSet<ActionPermission> RoleActionPermissions => Set<ActionPermission>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -27,6 +28,28 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
         builder.Entity<CertificateType>().HasIndex(x => x.Code).IsUnique();
         builder.Entity<Student>().HasIndex(x => x.StudentNumber).IsUnique();
         builder.Entity<InternalExam>().HasIndex(x => x.Code).IsUnique();
+        builder.Entity<ActionPermission>().ToTable("RoleActionPermissions");
+        builder.Entity<GraduationRule>()
+            .Property(x => x.MinimumScore)
+            .HasPrecision(6, 2);
+        builder.Entity<GraduationRule>()
+            .Property(x => x.MinimumComponentScore)
+            .HasPrecision(6, 2);
+        builder.Entity<StudentCertificate>()
+            .Property(x => x.Score)
+            .HasPrecision(6, 2);
+        builder.Entity<StudentCertificate>()
+            .Property(x => x.ListeningScore)
+            .HasPrecision(6, 2);
+        builder.Entity<StudentCertificate>()
+            .Property(x => x.SpeakingScore)
+            .HasPrecision(6, 2);
+        builder.Entity<StudentCertificate>()
+            .Property(x => x.ReadingScore)
+            .HasPrecision(6, 2);
+        builder.Entity<StudentCertificate>()
+            .Property(x => x.WritingScore)
+            .HasPrecision(6, 2);
         builder.Entity<ActionPermission>()
             .HasIndex(x => new { x.RoleId, x.ControllerName, x.ActionName, x.AreaName })
             .IsUnique();

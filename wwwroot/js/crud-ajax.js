@@ -106,6 +106,10 @@
       })
       .fail((xhr) => {
         const response = xhr.responseJSON;
+        if (xhr.responseText && xhr.getResponseHeader("content-type")?.includes("text/html")) {
+          $("#crudModalContent").html(xhr.responseText);
+          return;
+        }
         if (response?.html) $("#crudModalContent").html(response.html);
         renderErrors(response?.errors || [response?.message || "Đã xảy ra lỗi khi lưu dữ liệu."]);
       })
@@ -142,6 +146,54 @@
 
   $(document).on("click", "[data-crud-refresh]", function () {
     reloadTable(this);
+  });
+
+  $(document).on("click", "[data-crud-post-url]", async function () {
+    const button = this;
+    let data = {};
+    if (button.dataset.requiresReason === "true") {
+      if (window.Swal) {
+        const result = await Swal.fire({
+          title: "Lý do từ chối",
+          input: "textarea",
+          inputPlaceholder: "Nhập lý do cụ thể để sinh viên cập nhật hồ sơ...",
+          inputValidator: (value) => value?.trim() ? undefined : "Vui lòng nhập lý do.",
+          showCancelButton: true,
+          confirmButtonText: "Từ chối hồ sơ",
+          cancelButtonText: "Hủy",
+          confirmButtonColor: "#c43b4d"
+        });
+        if (!result.isConfirmed) return;
+        data.reason = result.value.trim();
+      } else {
+        const reason = window.prompt("Nhập lý do từ chối:");
+        if (!reason?.trim()) return;
+        data.reason = reason.trim();
+      }
+    } else {
+      const confirmed = window.Swal
+        ? (await Swal.fire({ title: "Phê duyệt chứng chỉ?", icon: "question", showCancelButton: true, confirmButtonText: "Phê duyệt", cancelButtonText: "Hủy" })).isConfirmed
+        : window.confirm("Phê duyệt và công nhận chuẩn đầu ra?");
+      if (!confirmed) return;
+    }
+
+    button.disabled = true;
+    $.ajax({
+      url: button.dataset.crudPostUrl,
+      method: "POST",
+      data,
+      headers: { RequestVerificationToken: token() }
+    })
+      .done((response) => {
+        if (!response || response.success !== true) {
+          toast(response?.message || "Không thể hoàn tất thao tác.", true);
+          return;
+        }
+        toast(response.message || "Đã cập nhật trạng thái.");
+        reloadTable(button);
+      })
+      .fail((xhr) => toast(xhr.responseJSON?.message || "Đã xảy ra lỗi khi cập nhật trạng thái.", true))
+      .always(() => { if (button.isConnected) button.disabled = false; });
   });
 
   document.addEventListener("crud:open", (event) => loadIntoModal(event.detail?.url, event.detail?.title));

@@ -2,19 +2,20 @@ using BaiThi.Data;
 using BaiThi.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using System.Text.Json;
 
 namespace BaiThi.Security;
 
 public interface IActionPermissionService
 {
     Task<bool> IsAllowedAsync(string controller, string action, string? area, IEnumerable<string> roleNames, CancellationToken cancellationToken = default);
-    Task ReplaceRolePermissionsAsync(string roleId, IEnumerable<ActionPermission> permissions, CancellationToken cancellationToken = default);
+    Task ReplaceRolePermissionsAsync(string roleId, IEnumerable<ActionPermission> permissions, string? userId, string? ipAddress, CancellationToken cancellationToken = default);
     void Invalidate();
 }
 
 public sealed class ActionPermissionService(ApplicationDbContext db, IMemoryCache cache) : IActionPermissionService
 {
-    private long _generation;
+    private static long _generation;
 
     public async Task<bool> IsAllowedAsync(
         string controller,
@@ -55,6 +56,8 @@ public sealed class ActionPermissionService(ApplicationDbContext db, IMemoryCach
     public async Task ReplaceRolePermissionsAsync(
         string roleId,
         IEnumerable<ActionPermission> permissions,
+        string? userId,
+        string? ipAddress,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(roleId);
@@ -77,6 +80,15 @@ public sealed class ActionPermissionService(ApplicationDbContext db, IMemoryCach
             .Where(permission => permission.RoleId == roleId)
             .ExecuteDeleteAsync(cancellationToken);
         db.ActionPermissions.AddRange(replacement);
+        db.AuditLogs.Add(new AuditLog
+        {
+            UserId = userId,
+            IpAddress = ipAddress,
+            Action = "RolePermissionsChanged",
+            EntityName = nameof(ActionPermission),
+            EntityKey = roleId,
+            ChangesJson = JsonSerializer.Serialize(new { AllowedActionCount = replacement.Length })
+        });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         Invalidate();

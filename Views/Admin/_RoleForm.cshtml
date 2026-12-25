@@ -1,0 +1,8 @@
+@model BaiThi.Models.ApplicationRole
+<div class="modal-header"><h2 class="modal-title fs-5" id="crudModalTitle">@(string.IsNullOrEmpty(Model.Id) ? "Tạo role" : "Cập nhật role")</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+<form asp-controller="Admin" asp-action="SaveRole" method="post" data-ajax-form>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id" />
+    <div class="modal-body"><label class="form-label" for="roleName">Tên role</label><input id="roleName" name="name" class="form-control" maxlength="256" required value="@Model.Name" placeholder="Ví dụ: AcademicStaff" /></div>
+    <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div>
+</form>

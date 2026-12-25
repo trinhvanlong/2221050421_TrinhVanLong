@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using BaiThi.Models;
+using BaiThi.Security;
 
 namespace BaiThi.Controllers;
 
+[DynamicAuthorize]
 public class HomeController : Controller
 {
     public IActionResult Index()

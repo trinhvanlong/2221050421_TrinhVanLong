@@ -6,7 +6,9 @@ public enum ExcelImportMode
     Overwrite
 }
 
-public sealed record ExcelImportRowResult(int RowNumber, IReadOnlyList<string> Values, string? Error);
+public sealed record ExcelImportRowResult(int RowNumber, IReadOnlyList<string> Values, string? Error, bool Duplicate = false);
+
+public sealed record ExcelImportResult(int Added, int Updated, int Skipped);
 
 public sealed record ExcelImportPreview(
     string ImportKey,
@@ -17,13 +19,14 @@ public sealed record ExcelImportPreview(
 public interface IExcelImportHandler
 {
     string ImportKey { get; }
+    IReadOnlyList<string> TemplateHeaders { get; }
 
     Task<ExcelImportData> ParseAndValidateAsync(
         Data.ApplicationDbContext db,
         Stream workbook,
         CancellationToken cancellationToken);
 
-    Task ApplyAsync(
+    Task<ExcelImportResult> ApplyAsync(
         Data.ApplicationDbContext db,
         IReadOnlyList<object> records,
         ExcelImportMode mode,
@@ -42,8 +45,10 @@ public interface IExcelImportService
         Stream workbook,
         CancellationToken cancellationToken = default);
 
-    Task ConfirmAsync(
+    Task<ExcelImportResult> ConfirmAsync(
         string previewToken,
         ExcelImportMode mode,
+        string? userId,
+        string? ipAddress,
         CancellationToken cancellationToken = default);
 }

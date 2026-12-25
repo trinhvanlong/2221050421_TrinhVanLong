@@ -1,0 +1,26 @@
+@model IReadOnlyList<BaiThi.Models.RoleAssignmentViewModel>
+@{
+    ViewData["Title"] = "Gán vai trò";
+}
+<main class="container-fluid py-4 px-3 px-lg-4">
+    <div class="mb-4"><div class="small text-primary fw-semibold">QUẢN TRỊ HỆ THỐNG</div><h1 class="h3 mb-1">Người dùng &amp; phân vai trò</h1><p class="small text-secondary mb-0">Gán vai trò và liên kết tài khoản với hồ sơ sinh viên.</p></div>
+    <div class="d-grid gap-3">
+    @foreach (var user in Model)
+    {
+        <form asp-action="AssignUserRoles" method="post" class="card border-0 shadow-sm p-3" data-ajax-form>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="userId" value="@user.UserId" />
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div><strong>@(user.DisplayName ?? user.Email)</strong><div class="text-secondary small">@user.Email</div></div>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var role in user.AllRoles)
+                    {
+                        <label class="form-check small"><input class="form-check-input" type="checkbox" name="roles" value="@role" checked="@user.RoleNames.Contains(role)" /> <span class="form-check-label">@role</span></label>
+                    }
+                </div>
+                <div class="d-flex gap-2"><input class="form-control form-control-sm" name="studentCode" value="@user.StudentCode" placeholder="Mã SV nếu có role Student" /><button class="btn btn-primary btn-sm" type="submit">Lưu</button></div>
+            </div>
+        </form>
+    }
+    </div>
+</main>

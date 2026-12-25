@@ -1,0 +1,17 @@
+@model IReadOnlyList<BaiThi.Models.ApplicationRole>
+@{
+    ViewData["Title"] = "Quản lý vai trò";
+}
+<main class="container-fluid py-4 px-3 px-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-4"><div><div class="small text-primary fw-semibold">QUẢN TRỊ HỆ THỐNG</div><h1 class="h3 mb-1">Quản lý vai trò</h1><p class="small text-secondary mb-0">Tạo và quản lý các nhóm vai trò người dùng.</p></div><button class="btn btn-primary btn-sm" data-crud-url="@Url.Action("RoleForm")">＋ Tạo role</button></div>
+    <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>ROLE</th><th>ID</th><th></th></tr></thead><tbody>
+        @foreach (var role in Model)
+        {
+            <tr><td class="fw-semibold">@role.Name</td><td class="small text-secondary">@role.Id</td><td class="text-end">
+                <button class="btn btn-outline-primary btn-sm" data-crud-url="@Url.Action("RoleForm", new { id = role.Id })">Sửa</button>
+                @if (role.Name != "Admin") { <button class="btn btn-outline-danger btn-sm" data-crud-delete-url="@Url.Action("DeleteRole", new { id = role.Id })" data-confirm-message="Xóa role @role.Name?">Xóa</button> }
+            </td></tr>
+        }
+    </tbody></table></div></div>
+    <div class="mt-3 d-flex gap-2"><a asp-action="Users" class="btn btn-outline-secondary btn-sm">Gán vai trò người dùng</a><a asp-action="Permissions" class="btn btn-outline-secondary btn-sm">Ma trận quyền động</a></div>
+</main>

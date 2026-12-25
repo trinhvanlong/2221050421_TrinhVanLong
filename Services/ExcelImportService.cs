@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using System.Text.Json;
 using BaiThi.Data;
+using BaiThi.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace BaiThi.Services;
@@ -82,9 +84,9 @@ public sealed class ExcelImportService(
             return new ExcelImportPreview(importKey, null, [], [exception.Message]);
         }
 
-        if (data.Errors.Count > 0 || data.Records.Count == 0)
+        if (data.Records.Count == 0)
         {
-            var errors = data.Errors.Count > 0 ? data.Errors : ["The workbook contains no importable rows."];
+            var errors = data.Errors.Count > 0 ? data.Errors : ["The workbook contains no valid rows to import."];
             return new ExcelImportPreview(importKey, null, data.Rows, errors);
         }
 
@@ -96,9 +98,11 @@ public sealed class ExcelImportService(
         return new ExcelImportPreview(importKey, token, data.Rows, []);
     }
 
-    public async Task ConfirmAsync(
+    public async Task<ExcelImportResult> ConfirmAsync(
         string previewToken,
         ExcelImportMode mode,
+        string? userId,
+        string? ipAddress,
         CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(mode))
@@ -123,10 +127,20 @@ public sealed class ExcelImportService(
             }
 
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            await preview.Handler.ApplyAsync(db, preview.Records, mode, cancellationToken);
+            var result = await preview.Handler.ApplyAsync(db, preview.Records, mode, cancellationToken);
+            db.AuditLogs.Add(new AuditLog
+            {
+                UserId = userId,
+                IpAddress = ipAddress,
+                Action = "ExcelImportConfirmed",
+                EntityName = preview.Handler.ImportKey,
+                EntityKey = mode.ToString(),
+                ChangesJson = JsonSerializer.Serialize(new { Mode = mode.ToString(), result.Added, result.Updated, result.Skipped })
+            });
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             previewStore.TryRemove(previewToken, out _);
+            return result;
         }
         finally
         {

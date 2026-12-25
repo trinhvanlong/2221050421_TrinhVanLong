@@ -1,0 +1,38 @@
+@model BaiThi.Models.RegistryPageViewModel
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr>@foreach (var column in Model.Columns) { <th class="small text-secondary text-nowrap">@column.Label</th> }<th class="text-end small text-secondary">THAO TÁC</th></tr></thead>
+        <tbody>
+        @if (Model.Rows.Count == 0)
+        {
+            <tr><td colspan="@(Model.Columns.Count + 1)" class="text-center text-secondary py-5"><div class="fs-4 mb-2">⌕</div><strong>Không có dữ liệu phù hợp</strong><div class="small mt-1">Thay đổi bộ lọc hoặc tạo bản ghi mới.</div></td></tr>
+        }
+        else
+        {
+            foreach (var row in Model.Rows)
+            {
+                var formUrl = $"{Model.FormUrl}&id={row.Id}";
+                var deleteUrl = Url.Action("Delete", "Registry", new { entity = Model.Entity, id = row.Id });
+                <tr>
+                    @foreach (var value in row.Values) { <td class="text-nowrap small">@value</td> }
+                    <td class="text-end text-nowrap">
+                        @if (Model.Entity == "certificates")
+                        {
+                            @if (row.Values.LastOrDefault() is "Chờ duyệt" or "Cần hậu kiểm bản gốc" or "Từ chối")
+                            {
+                                <button type="button" class="btn btn-success btn-sm" data-crud-post-url="@Url.Action("ApproveCertificate", new { id = row.Id })">Duyệt</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-crud-post-url="@Url.Action("RequestOriginal", new { id = row.Id })">Hậu kiểm gốc</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" data-crud-post-url="@Url.Action("RejectCertificate", new { id = row.Id })" data-requires-reason="true">Từ chối</button>
+                            }
+                        }
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-crud-url="@(formUrl)&details=true" data-modal-title="Chi tiết · @Model.Title">Chi tiết</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" data-crud-url="@formUrl" data-modal-title="Cập nhật · @Model.Title">Sửa</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" data-crud-delete-url="@deleteUrl">Xóa</button>
+                    </td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+<div class="d-flex justify-content-between align-items-center px-3 py-2 border-top small text-secondary"><span>@Model.Rows.Count bản ghi</span><span>Đang hiển thị danh sách</span></div>

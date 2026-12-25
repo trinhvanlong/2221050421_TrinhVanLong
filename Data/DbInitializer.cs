@@ -1,5 +1,8 @@
 using BaiThi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace BaiThi.Data;
@@ -10,6 +13,7 @@ public sealed class DbInitializer(
     UserManager<ApplicationUser> userManager,
     IConfiguration configuration,
     IHostEnvironment environment,
+    IActionDescriptorCollectionProvider actionDescriptors,
     ILogger<DbInitializer> logger)
 {
     private static readonly string[] Roles = ["Admin", "AcademicStaff", "Lecturer", "Student"];
@@ -23,7 +27,7 @@ public sealed class DbInitializer(
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        await db.Database.EnsureCreatedAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
 
         foreach (var roleName in Roles)
         {
@@ -34,9 +38,58 @@ public sealed class DbInitializer(
         }
 
         await SeedCatalogAsync(cancellationToken);
+        await SeedRolePermissionsAsync(cancellationToken);
         foreach (var account in SeedAccounts)
         {
             await SeedAccountAsync(account.Key, account.Role, account.Email, account.Name, cancellationToken);
+        }
+    }
+
+    private async Task SeedRolePermissionsAsync(CancellationToken cancellationToken)
+    {
+        var staffRole = await roleManager.FindByNameAsync("AcademicStaff");
+        if (staffRole is not null)
+            await SeedPermissionsForRoleAsync(staffRole.Id, ["Home", "Registry", "Imports"], null, cancellationToken);
+
+        var studentRole = await roleManager.FindByNameAsync("Student");
+        if (studentRole is not null)
+            await SeedPermissionsForRoleAsync(studentRole.Id, ["Home", "Registry"], new HashSet<string>(["Index", "Table", "Form", "Save", "Delete", "Evidence"], StringComparer.OrdinalIgnoreCase), cancellationToken);
+    }
+
+    private async Task SeedPermissionsForRoleAsync(string roleId, HashSet<string> allowedControllers, HashSet<string>? allowedActions, CancellationToken cancellationToken)
+    {
+        var existing = await db.ActionPermissions.Where(item => item.RoleId == roleId)
+            .Select(item => new { item.ControllerName, item.ActionName, item.AreaName }).ToListAsync(cancellationToken);
+        var existingKeys = existing.Select(item => $"{item.AreaName}|{item.ControllerName}|{item.ActionName}")
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var toAdd = actionDescriptors.ActionDescriptors.Items
+            .OfType<ControllerActionDescriptor>()
+            .Where(item => allowedControllers.Contains(item.ControllerName) &&
+                (allowedActions is null || allowedActions.Contains(item.ActionName)) &&
+                !item.MethodInfo.IsDefined(typeof(AllowAnonymousAttribute), inherit: true) &&
+                !item.ControllerTypeInfo.IsDefined(typeof(AllowAnonymousAttribute), inherit: true))
+            .Select(item =>
+            {
+                item.RouteValues.TryGetValue("area", out var area);
+                var key = $"{area}|{item.ControllerName}|{item.ActionName}";
+                return existingKeys.Add(key)
+                    ? new ActionPermission
+                    {
+                        RoleId = roleId,
+                        ControllerName = item.ControllerName,
+                        ActionName = item.ActionName,
+                        AreaName = string.IsNullOrWhiteSpace(area) ? null : area,
+                        IsAllowed = true
+                    }
+                    : null;
+            })
+            .Where(item => item is not null)
+            .Cast<ActionPermission>()
+            .ToArray();
+        if (toAdd.Length > 0)
+        {
+            db.ActionPermissions.AddRange(toAdd);
+            await db.SaveChangesAsync(cancellationToken);
         }
     }
 

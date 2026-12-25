@@ -9,9 +9,10 @@ namespace BaiThi.Services;
 public sealed class StudentExcelImportHandler : IExcelImportHandler
 {
     private const int MaxRows = 5000;
-    private static readonly string[] RequiredHeaders = ["StudentNumber", "FullName", "Email", "MajorCode"];
+    private static readonly string[] RequiredHeaders = ["StudentNumber", "FullName", "Email", "MajorCode", "Cohort", "ClassName", "StudyYear"];
 
     public string ImportKey => "students";
+    public IReadOnlyList<string> TemplateHeaders => RequiredHeaders;
 
     public async Task<ExcelImportData> ParseAndValidateAsync(
         ApplicationDbContext db,
@@ -39,6 +40,9 @@ public sealed class StudentExcelImportHandler : IExcelImportHandler
 
         var majors = await db.Majors.AsNoTracking()
             .ToDictionaryAsync(major => major.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var existingStudentNumbers = await db.Students.AsNoTracking()
+            .Select(student => student.StudentNumber)
+            .ToHashSetAsync(StringComparer.OrdinalIgnoreCase, cancellationToken);
         var records = new List<object>();
         var results = new List<ExcelImportRowResult>();
         var errors = new List<string>();
@@ -56,7 +60,7 @@ public sealed class StudentExcelImportHandler : IExcelImportHandler
                 continue;
             }
 
-            var record = new StudentImportRecord(values[0], values[1], values[2], values[3]);
+            var record = StudentImportRecord.FromValues(values);
             var rowErrors = new List<string>();
             var validationResults = new List<ValidationResult>();
             if (!Validator.TryValidateObject(record, new ValidationContext(record), validationResults, validateAllProperties: true))
@@ -74,23 +78,17 @@ public sealed class StudentExcelImportHandler : IExcelImportHandler
 
             if (rowErrors.Count > 0)
             {
-                errors.Add($"Row {rowNumber}: {string.Join(" ", rowErrors)}");
+                results.Add(new ExcelImportRowResult(rowNumber, values, string.Join(" ", rowErrors)));
+                continue;
             }
-            else
-            {
-                records.Add(record);
-            }
-
-            results.Add(new ExcelImportRowResult(
-                rowNumber,
-                values,
-                rowErrors.Count == 0 ? null : string.Join(" ", rowErrors)));
+            records.Add(record);
+            results.Add(new ExcelImportRowResult(rowNumber, values, null, existingStudentNumbers.Contains(record.StudentNumber)));
         }
 
         return new ExcelImportData(records, results, errors);
     }
 
-    public async Task ApplyAsync(
+    public async Task<ExcelImportResult> ApplyAsync(
         ApplicationDbContext db,
         IReadOnlyList<object> records,
         ExcelImportMode mode,
@@ -102,22 +100,29 @@ public sealed class StudentExcelImportHandler : IExcelImportHandler
             .Where(student => studentNumbers.Contains(student.StudentNumber))
             .ToDictionaryAsync(student => student.StudentNumber, StringComparer.OrdinalIgnoreCase, cancellationToken);
 
-        if (mode == ExcelImportMode.Append && rows.Any(row => existing.ContainsKey(row.StudentNumber)))
-        {
-            throw new InvalidOperationException("Append cannot add student numbers that already exist.");
-        }
-
         var majors = await db.Majors
             .Where(major => rows.Select(row => row.MajorCode).Contains(major.Code))
             .ToDictionaryAsync(major => major.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
 
+        var added = 0;
+        var updated = 0;
+        var skipped = 0;
         foreach (var row in rows)
         {
             if (existing.TryGetValue(row.StudentNumber, out var student))
             {
+                if (mode == ExcelImportMode.Append)
+                {
+                    skipped++;
+                    continue;
+                }
                 student.FullName = row.FullName;
                 student.Email = row.Email;
                 student.MajorId = majors[row.MajorCode].Id;
+                student.Cohort = row.Cohort;
+                student.ClassName = row.ClassName;
+                student.StudyYear = row.StudyYear;
+                updated++;
             }
             else
             {
@@ -126,15 +131,33 @@ public sealed class StudentExcelImportHandler : IExcelImportHandler
                     StudentNumber = row.StudentNumber,
                     FullName = row.FullName,
                     Email = row.Email,
-                    MajorId = majors[row.MajorCode].Id
+                    MajorId = majors[row.MajorCode].Id,
+                    Cohort = row.Cohort,
+                    ClassName = row.ClassName,
+                    StudyYear = row.StudyYear
                 });
+                added++;
             }
         }
+        return new ExcelImportResult(added, updated, skipped);
     }
 
     private sealed record StudentImportRecord(
         [property: Required, StringLength(30)] string StudentNumber,
         [property: Required, StringLength(160)] string FullName,
         [property: EmailAddress, StringLength(256)] string Email,
-        [property: Required, StringLength(20)] string MajorCode);
+        [property: Required, StringLength(20)] string MajorCode,
+        [property: Required, StringLength(20)] string Cohort,
+        [property: Required, StringLength(40)] string ClassName,
+        [property: Range(1, 8)] int StudyYear)
+    {
+        public static StudentImportRecord FromValues(string[] values)
+        {
+            if (!int.TryParse(values[6], out var studyYear))
+            {
+                studyYear = 0;
+            }
+            return new StudentImportRecord(values[0], values[1], values[2], values[3], values[4], values[5], studyYear);
+        }
+    }
 }
