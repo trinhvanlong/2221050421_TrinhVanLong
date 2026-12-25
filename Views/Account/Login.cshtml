@@ -1,0 +1,24 @@
+@model BaiThi.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+<main class="container py-5" style="max-width:480px">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <div class="small text-primary fw-semibold mb-2">ĐẠI HỌC MỎ - ĐỊA CHẤT</div>
+            <h1 class="h4 mb-1">Đăng nhập hệ thống</h1>
+            <p class="text-secondary small mb-4">Cổng quản lý chuẩn đầu ra ngoại ngữ</p>
+            @if (TempData["AccountMessage"] is string message) { <div class="alert alert-info">@message</div> }
+            <form asp-action="Login" method="post">
+                <input asp-for="ReturnUrl" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                <div class="mb-3"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" autocomplete="username" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                <div class="mb-3"><label asp-for="Password" class="form-label">Mật khẩu</label><input asp-for="Password" class="form-control" autocomplete="current-password" /><span asp-validation-for="Password" class="text-danger small"></span></div>
+                <div class="form-check mb-3"><input asp-for="RememberMe" class="form-check-input" /><label asp-for="RememberMe" class="form-check-label">Duy trì đăng nhập</label></div>
+                <button class="btn btn-primary w-100" type="submit">Đăng nhập</button>
+            </form>
+            <div class="d-flex justify-content-between mt-3 small"><a asp-action="ForgotPassword">Quên mật khẩu?</a><a asp-action="Register">Đăng ký sinh viên</a></div>
+        </div>
+    </div>
+</main>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

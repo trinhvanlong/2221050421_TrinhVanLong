@@ -1,0 +1,28 @@
+@model BaiThi.Models.RegisterViewModel
+@using BaiThi.Models
+@{
+    ViewData["Title"] = "Đăng ký";
+    var majors = ViewBag.Majors as IReadOnlyList<Major> ?? Array.Empty<Major>();
+}
+<main class="container py-5" style="max-width:680px">
+    <div class="card border-0 shadow-sm"><div class="card-body p-4 p-md-5">
+        <div class="small text-primary fw-semibold mb-2">CỔNG THÔNG TIN SINH VIÊN</div>
+        <h1 class="h4 mb-1">Tạo tài khoản sinh viên</h1><p class="text-secondary small mb-4">Sau khi đăng ký, hãy xác nhận địa chỉ email để đăng nhập.</p>
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="FullName" class="form-label">Họ và tên</label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+                <div class="col-md-6"><label asp-for="StudentNumber" class="form-label">Mã sinh viên</label><input asp-for="StudentNumber" class="form-control" /><span asp-validation-for="StudentNumber" class="text-danger small"></span></div>
+                <div class="col-md-6"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" autocomplete="email" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                <div class="col-md-6"><label class="form-label" for="majorId">Ngành học</label><select class="form-select" id="majorId" name="majorId" required><option value="">Chọn ngành</option>@foreach (var major in majors) { <option value="@major.Id">@major.Name</option> }</select></div>
+                <div class="col-md-4"><label asp-for="Cohort" class="form-label">Khóa</label><select asp-for="Cohort" class="form-select"><option value="">Chọn khóa</option><option>K65</option><option>K66</option><option>K67</option></select><span asp-validation-for="Cohort" class="text-danger small"></span></div>
+                <div class="col-md-8"><label asp-for="ClassName" class="form-label">Lớp</label><input asp-for="ClassName" class="form-control" /><span asp-validation-for="ClassName" class="text-danger small"></span></div>
+                <div class="col-md-6"><label asp-for="Password" class="form-label">Mật khẩu</label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger small"></span></div>
+                <div class="col-md-6"><label asp-for="ConfirmPassword" class="form-label">Nhập lại mật khẩu</label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger small"></span></div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-4">Đăng ký tài khoản</button>
+        </form>
+        <p class="small text-center mt-3 mb-0">Đã có tài khoản? <a asp-action="Login">Đăng nhập</a></p>
+    </div></div>
+</main>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
